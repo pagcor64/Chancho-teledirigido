@@ -647,3 +647,137 @@ function render(d){
   };
 })();
 </script>
+<script>
+(function(){
+  document.documentElement.setAttribute("translate","no");
+  document.body.classList.add("notranslate");
+
+  var lang=localStorage.getItem("ch_lang")||"es";
+  var topBar=document.createElement("div");
+  topBar.style.cssText="display:flex;justify-content:flex-end;margin-bottom:8px";
+  var lBtn=document.createElement("button");
+  lBtn.className="sec";
+  lBtn.style.cssText="width:auto;padding:6px 12px;margin:0;font-size:13px;border:1px solid #475569";
+  topBar.appendChild(lBtn);
+  var app=document.querySelector(".app");
+  if(app)app.insertBefore(topBar,app.firstChild);
+
+  function trOrder(s){
+    if(lang==="es"||!s)return s;
+    return s
+      .replace("Esperando orden del Mano...","Waiting for Leader's order...")
+      .replace("¡Nuevo Mano! Cantá la orden","New Leader! Call the order")
+      .replace("Todas ➡️","All ➡️")
+      .replace("⬅️ Todas","⬅️ All")
+      .replace("1 ➡️","1 Right ➡️")
+      .replace("2 ➡️","2 Right ➡️")
+      .replace("⬅️ 1","⬅️ 1 Left")
+      .replace("⬅️ 2","⬅️ 2 Left");
+  }
+
+  function applyLang(){
+    var es=(lang==="es");
+    lBtn.innerText=es?"🌐 Español (Cambiar a EN)":"🌐 English (Switch to ES)";
+
+    var pn=document.getElementById("pName");if(pn)pn.placeholder=es?"Tu nombre":"Your name";
+    var bc=document.getElementById("bCreate");if(bc)bc.innerText=es?"Crear Mesa (Admin)":"Create Table (Admin)";
+    var jc=document.getElementById("jCode");if(jc)jc.placeholder=es?"Código de 4 letras":"4-letter code";
+    var bj=document.getElementById("bJoin");if(bj)bj.innerText=es?"Unirme a la Mesa":"Join Table";
+
+    var lobH2=document.querySelector("#sLobby h2");
+    if(lobH2&&lobH2.firstChild)lobH2.firstChild.textContent=es?"Mesa: ":"Table: ";
+    var lobP=document.querySelector("#sLobby > p");
+    if(lobP)lobP.innerHTML=es?"1) Ordenen los asientos según la mesa<br>2) Toquen 👉 sobre quien empieza como Mano":"1) Order seats around the table<br>2) Tap 👉 on who starts as Leader";
+
+    var cbBtn=document.querySelector("#chanchoBox button");
+    if(cbBtn)cbBtn.innerText=es?"Registrar mi Chancho":"Claim my Chancho";
+
+    var mP=document.querySelector("#manoCtrl > p");
+    if(mP)mP.innerText=es?"🎙️ Sos Mano: Cantá la orden en voz alta":"🎙️ You are Leader: Call the order out loud";
+    var mBtns=document.querySelectorAll("#manoCtrl button");
+    var mEs="1 Der ➡️|2 Der ➡️|Todas ➡️|⬅️ 1 Izq|⬅️ 2 Izq|⬅️ Todas".split("|");
+    var mEn="1 Right ➡️|2 Right ➡️|All ➡️|⬅️ 1 Left|⬅️ 2 Left|⬅️ All".split("|");
+    var mArr=es?mEs:mEn;
+    mBtns.forEach(function(b,i){if(mArr.at(i))b.innerText=mArr.at(i);});
+
+    var paH3=document.querySelector("#playArea h3");
+    if(paH3){
+      var cntEl=document.getElementById("cardCnt");
+      var n=cntEl?cntEl.innerText:"0";
+      paH3.innerHTML=(es?"Tus cartas (":"Your cards (")+'<span id="cardCnt">'+n+"</span>)";
+    }
+
+    var wfH3=document.querySelector("#waitFinBox h3");
+    if(wfH3)wfH3.innerText=es?"✅ ¡Ya sos Finalista 1!":"✅ You are Finalist 1!";
+    var wfP=document.querySelector("#waitFinBox p");
+    if(wfP)wfP.innerText=es?"Esperando que salga el 2do Finalista para el mano a mano...":"Waiting for Finalist 2 for the head-to-head final...";
+
+    var lvP=document.querySelector("#sMain > div:last-child > p");
+    if(lvP)lvP.innerText=es?"¿Cambiar quién dirige? Tocá 👉 sobre el nuevo Mano:":"Change who leads? Tap 👉 on the new Leader:";
+
+    var fH2=document.querySelector("#sFinal h2");
+    if(fH2)fH2.innerText=es?"🏆 Gran Final Mano a Mano":"🏆 Head-to-Head Grand Final";
+    var fcBtn=document.querySelector("#finChancho button");
+    if(fcBtn)fcBtn.innerText=es?"¡Confirmar Victoria!":"Confirm Victory!";
+    var dpP=document.querySelector("#draftPhase p");
+    if(dpP)dpP.innerText=es?"Elijan 1 carta por turno hasta juntar 4 cada uno:":"Pick 1 card per turn until each has 4:";
+    var ppP=document.querySelector("#poolPhase p");
+    if(ppP)ppP.innerText=es?"Pozo (4 cartas): Tocá 1 carta tuya para mandarla al fondo y tomar la primera":"Pool (4 cards): Tap 1 of your cards to send to bottom & draw top";
+    var fH3=document.querySelector("#sFinal h3");
+    if(fH3)fH3.innerText=es?"Tu mano final":"Your final hand";
+    var fhP=document.querySelector("#finHand p");
+    if(fhP)fhP.innerText=es?"Mirando la gran final en vivo...":"Watching the grand final live...";
+
+    var cH1=document.querySelector("#sChamp h1");
+    if(cH1)cH1.innerText=es?"¡CAMPEÓN!":"CHAMPION!";
+    var bnm=document.getElementById("bNewMatch");
+    if(bnm)bnm.innerText=es?"Jugar de Nuevo":"Play Again";
+  }
+
+  lBtn.onclick=function(){
+    lang=(lang==="es"?"en":"es");
+    localStorage.setItem("ch_lang",lang);
+    if(st.data)window.render(st.data);
+    else applyLang();
+  };
+
+  var prevR=window.render;
+  window.render=function(d){
+    prevR(d);
+    var es=(lang==="es");
+    if(d.status==="lobby"){
+      var dealer=d.dealerId||d.adminId;
+      var isDealer=(st.pid===dealer);
+      var bs=document.getElementById("bStart");
+      var wh=document.getElementById("wHost");
+      var dObj=d.players[dealer]||{name:"Admin"};
+      if(bs)bs.innerText=isDealer?(es?"🃏 ¡Te toca repartir! (4 Cartas)":"🃏 Your turn to deal! (4 Cards)"):(es?"Repartir 4 Cartas (Admin)":"Deal 4 Cards (Admin)");
+      if(wh)wh.innerText=es?("Esperando que reparta "+dObj.name+"..."):("Waiting for "+dObj.name+" to deal...");
+      document.querySelectorAll("#lPlayers .badge").forEach(function(b){b.innerText=es?"MANO":"LEADER";});
+    }
+    if(d.status==="playing"){
+      var finCnt=(d.finalists||new Array()).length;
+      var sb=document.getElementById("stageBadge");
+      if(sb)sb.innerText=finCnt===0?(es?"Buscando 1er Finalista":"Finding 1st Finalist"):(es?"Buscando 2do Finalista":"Finding 2nd Finalist");
+      var mb=document.getElementById("manoBadge");
+      var mObj=d.players[d.manoId]||{name:"-"};
+      if(mb)mb.innerText=(es?"Mano: ":"Leader: ")+mObj.name;
+      var ob=document.getElementById("orderBanner");
+      if(ob)ob.innerText=trOrder(d.orderTxt||"");
+      var tip=document.getElementById("extraTip");
+      var me=d.players[st.pid]||{};
+      var myCnt=(me.hand||new Array()).length;
+      if(tip)tip.innerText=myCnt>4?(es?("⚠️ Tenés "+myCnt+" cartas: pasale las sobrantes al que tiene menos ⬅️ o ➡️"):("⚠️ You have "+myCnt+" cards: pass extras to who has fewer ⬅️ or ➡️")):"";
+    }
+    if(d.status==="final"&&d.finalState){
+      var fs=d.finalState;
+      var turnName=(d.players[fs.turn]||{}).name||"?";
+      var ft=document.getElementById("finTurnTxt");
+      if(ft)ft.innerText=fs.turn===st.pid?(es?"¡ES TU TURNO!":"YOUR TURN!"):((es?"Turno de: ":"Turn: ")+turnName);
+    }
+    applyLang();
+  };
+
+  applyLang();
+})();
+</script>
