@@ -546,3 +546,20 @@ function render(d){
   if(bs){bs.removeAttribute("onclick");bs.onclick=run2;}
 })();
 </script>
+<script>
+(function(){
+  var origClaim2=window.claimChancho;
+  var directWin2=async function(){
+    var d=st.data;
+    var allSorted=getSortedPlayers(d);
+    if(allSorted.length===2){
+      await db.ref("chancho/"+st.room).update({status:"champion",winnerName:st.name});
+      return;
+    }
+    await origClaim2();
+  };
+  window.claimChancho=directWin2;
+  var cb=document.querySelector("#chanchoBox button");
+  if(cb){cb.removeAttribute("onclick");cb.onclick=directWin2;}
+})();
+</script>
