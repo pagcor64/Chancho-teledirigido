@@ -617,3 +617,33 @@ function render(d){
   };
 })();
 </script>
+<script>
+(function(){
+  var tip=document.createElement("div");
+  tip.id="extraTip";
+  tip.style.cssText="text-align:center;font-size:13px;color:#fbbf24;margin-top:6px;min-height:18px";
+  var pa=document.getElementById("playArea");
+  if(pa)pa.appendChild(tip);
+
+  var prevR=window.render;
+  window.render=function(d){
+    prevR(d);
+    if(d.status==="playing"){
+      var arr=getSortedPlayers(d);
+      var active=arr.filter(function(p){return !p.finPos;});
+      var myIdx=active.findIndex(function(p){return p.id===st.pid;});
+      var me=d.players[st.pid]||{};
+      var myCnt=(me.hand||[]).length;
+      if(myIdx>-1&&active.length>=2){
+        var leftP=active.at((myIdx-1+active.length)%active.length);
+        var rightP=active.at((myIdx+1)%active.length);
+        var lCnt=(leftP.hand||[]).length;
+        var rCnt=(rightP.hand||[]).length;
+        document.getElementById("btnLeft").innerText="⬅️ "+leftP.name+" ("+lCnt+")";
+        document.getElementById("btnRight").innerText=rightP.name+" ("+rCnt+") ➡️";
+      }
+      tip.innerText=myCnt>4?"⚠️ Tenés "+myCnt+" cartas: pasale las sobrantes al que tiene menos ⬅️ o ➡️":"";
+    }
+  };
+})();
+</script>
