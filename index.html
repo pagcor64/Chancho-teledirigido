@@ -563,3 +563,57 @@ function render(d){
   if(cb){cb.removeAttribute("onclick");cb.onclick=directWin2;}
 })();
 </script>
+<script>
+(function(){
+  var tBox=document.createElement("div");
+  tBox.id="passClock";
+  tBox.style.cssText="text-align:center;font-size:26px;font-weight:900;color:#fbbf24;margin:4px 0;min-height:32px";
+  var ob=document.getElementById("orderBanner");
+  if(ob)ob.parentNode.insertBefore(tBox,ob.nextSibling);
+
+  var cInt=null,lastOrd="";
+  function run5s(){
+    clearInterval(cInt);
+    var s=5;
+    tBox.style.color="#fbbf24";
+    tBox.innerText="⏱️ "+s+"s";
+    cInt=setInterval(function(){
+      s--;
+      if(s>0){
+        tBox.innerText="⏱️ "+s+"s";
+      }else{
+        clearInterval(cInt);
+        tBox.style.color="#f43f5e";
+        tBox.innerText="🔥 ¡YA!";
+      }
+    },1000);
+  }
+
+  var prevSetO=window.setOrder;
+  window.setOrder=async function(txt){
+    await db.ref("chancho/"+st.room).update({orderTxt:txt,orderTs:Date.now()});
+  };
+  document.querySelectorAll("#manoCtrl button").forEach(function(b){
+    var m=b.getAttribute("onclick");
+    if(m&&m.indexOf("setOrder")>-1){
+      var txt=m.split("'").at(1);
+      b.removeAttribute("onclick");
+      b.onclick=function(){window.setOrder(txt);};
+    }
+  });
+
+  var prevR=window.render;
+  window.render=function(d){
+    prevR(d);
+    if(d.status==="playing"&&d.orderTs&&String(d.orderTs)!==lastOrd){
+      lastOrd=String(d.orderTs);
+      run5s();
+    }
+    if(d.status!=="playing"){
+      clearInterval(cInt);
+      tBox.innerText="";
+      lastOrd="";
+    }
+  };
+})();
+</script>
