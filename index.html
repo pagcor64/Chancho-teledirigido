@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>El Chancho</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--acc:#f43f5e;--gold:#fbbf24;--ok:#10b981;--txt:#f8fafc}
+  body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:14px;display:flex;justify-content:center}
+  .app{width:100%;max-width:480px}
+  .card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  h1,h2,h3{margin-top:0;text-align:center}
+  input,button{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
+  input{background:#0f172a;color:#fff;border:1px solid #334155}
+  button{background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
+  button.sec{background:#334155}
+  button.ok{background:var(--ok);color:#0f172a}
+  button.gold{background:var(--gold);color:#0f172a}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .hide{display:none!important}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #334155;gap:6px}
+  .badge{display:inline-block;background:#334155;padding:4px 10px;border-radius:20px;font-size:13px;margin:2px}
+  .hand{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0}
+  .cbtn{width:68px;height:96px;border-radius:12px;background:#fff;color:#0f172a;font-size:28px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid #cbd5e1;padding:0;margin:0}
+  .cbtn.sel{border-color:var(--gold);background:#fef3c7;transform:translateY(-8px)}
+  .cbtn.back{background:#be123c;color:#fff;border-color:#fda4af;font-size:24px}
+  .arrows{display:flex;gap:10px;margin-top:10px}
+  .chancho-alert{background:#dc2626;color:#fff;font-size:46px;font-weight:900;text-align:center;padding:28px 10px;border-radius:18px;letter-spacing:3px;border:4px solid var(--gold);margin:12px 0;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+</style>
+</head>
+<body class="notranslate">
+<div class="app">
+  <div id="sLogin" class="card">
+    <h1>🐷 El Chancho</h1>
+    <input id="pName" maxlength="16" placeholder="Tu nombre">
+    <button id="bCreate" onclick="createRoom()">Crear Mesa (Admin)</button>
+    <hr style="border-color:#334155;margin:14px 0">
+    <input id="jCode" maxlength="4" style="text-transform:uppercase" placeholder="Código de 4 letras">
+    <button id="bJoin" class="sec" onclick="joinRoom()">Unirme a la Mesa</button>
+  </div>
+
+  <div id="sLobby" class="card hide">
+    <h2>Mesa: <span id="lCode" style="color:var(--gold)"></span></h2>
+    <img id="qrImg" width="150" height="150" style="display:block;margin:8px auto;border-radius:12px;background:#fff;padding:6px">
+    <p style="font-size:13px;color:#94a3b8;text-align:center">1) Ordenen los asientos según la mesa<br>2) Toquen 👉 sobre quien empieza como Mano</p>
+    <div id="lPlayers"></div>
+    <button id="bStart" class="ok hide" onclick="startMatch()">Repartir 4 Cartas</button>
+    <p id="wHost" style="text-align:center;color:#94a3b8">Esperando que el anfitrión reparta...</p>
+  </div>
+
+  <div id="sMain" class="card hide">
+    <div style="text-align:center;margin-bottom:8px">
+      <span id="stageBadge" class="badge" style="background:var(--gold);color:#0f172a;font-weight:700">Etapa 1</span>
+      <span id="manoBadge" class="badge">Mano: -</span>
+    </div>
+    <div id="seatsBar" style="font-size:13px;color:#cbd5e1;text-align:center;margin-bottom:10px"></div>
+
+    <div id="chanchoBox" class="hide">
+      <div class="chancho-alert">CHANCHO</div>
+      <button class="gold" onclick="claimChancho()">Registrar mi Chancho</button>
+    </div>
+
+    <div id="manoCtrl" class="hide" style="background:#0f172a;padding:12px;border-radius:12px;margin-bottom:12px">
+      <p style="margin:0 0 8px;text-align:center;color:var(--gold);font-weight:700">🎙️ Sos Mano: Cantá la orden en voz alta</p>
+      <div style="display:flex;gap:6px">
+        <button class="sec" style="padding:8px;font-size:13px" onclick="setOrder('1 ➡️')">1 Der ➡️</button>
+        <button class="sec" style="padding:8px;font-size:13px" onclick="setOrder('2 ➡️')">2 Der ➡️</button>
+        <button class="sec" style="padding:8px;font-size:13px" onclick="setOrder('Todas ➡️')">Todas ➡️</button>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="sec" style="padding:8px;font-size:13px" onclick="setOrder('⬅️ 1')">⬅️ 1 Izq</button>
+        <button class="sec" style="padding:8px;font-size:13px" onclick="setOrder('⬅️ 2')">⬅️ 2 Izq</button>
+        <button class="sec" style="padding:8px;font-size:13px" onclick="setOrder('⬅️ Todas')">⬅️ Todas</button>
+      </div>
+    </div>
+
+    <div id="orderBanner" style="text-align:center;font-size:18px;font-weight:700;color:#38bdf8;margin:6px 0"></div>
+
+    <div id="playArea">
+      <h3 style="margin-bottom:4px">Tus cartas (<span id="cardCnt">0</span>)</h3>
+      <div id="myHand" class="hand"></div>
+      <div class="arrows">
+        <button id="btnLeft" class="sec" onclick="passCards(-1)">⬅️ Izquierda</button>
+        <button id="btnRight" class="sec" onclick="passCards(1)">Derecha ➡️</button>
+      </div>
+    </div>
+
+    <div id="waitFinBox" class="hide" style="text-align:center;padding:16px">
+      <h3 style="color:var(--ok)">✅ ¡Ya sos Finalista 1!</h3>
+      <p style="color:#94a3b8">Esperando que salga el 2do Finalista para el mano a mano...</p>
+    </div>
+
+    <div style="margin-top:14px;border-top:1px solid #334155;padding-top:10px">
+      <p style="font-size:12px;color:#94a3b8;margin:0 0 6px;text-align:center">¿Cambiar quién dirige? Tocá 👉 sobre el nuevo Mano:</p>
+      <div id="liveVotes"></div>
+    </div>
+  </div>
+
+  <div id="sFinal" class="card hide">
+    <h2>🏆 Gran Final Mano a Mano</h2>
+    <p id="finTurnTxt" style="text-align:center;font-weight:700;color:var(--gold)"></p>
+    <div id="finChancho" class="hide">
+      <div class="chancho-alert">CHANCHO</div>
+      <button class="gold" onclick="winFinal()">¡Confirmar Victoria!</button>
+    </div>
+    <div id="draftPhase">
+      <p style="font-size:13px;color:#94a3b8;text-align:center">Elijan 1 carta por turno hasta juntar 4 cada uno:</p>
+      <div id="row12" class="hand"></div>
+    </div>
+    <div id="poolPhase" class="hide">
+      <p style="font-size:13px;color:#94a3b8;text-align:center">Pozo (4 cartas): Tocá 1 carta tuya para mandarla al fondo y tomar la primera</p>
+      <div id="pool4" class="hand"></div>
+    </div>
+    <h3>Tu mano final</h3>
+    <div id="finHand" class="hand"></div>
+  </div>
+
+  <div id="sChamp" class="card hide" style="text-align:center">
+    <div style="font-size:52px">🏆🐷</div>
+    <h1 style="color:var(--gold)">¡CAMPEÓN!</h1>
+    <h2 id="champName"></h2>
+    <button id="bNewMatch" class="ok hide" onclick="resetLobby()">Jugar de Nuevo</button>
+  </div>
+</div>
+<script>
+var db=null;
+var st={room:"",pid:"",name:"",adm:false,data:null,sel:[]};
+
+(function(){
+  var cdn="https://www.gstatic"+".c"+"om/firebasejs/9.23.0/";
+  var s1=document.createElement("script");s1.src=cdn+"firebase-app-compat.js";
+  s1.onload=function(){
+    var s2=document.createElement("script");s2.src=cdn+"firebase-database-compat.js";
+    s2.onload=function(){
+      firebase.initializeApp({databaseURL:"https://daliene-game-default-rtdb.firebaseio"+".c"+"om"});
+      db=firebase.database();
+    };
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s1);
+})();
+
+function genCode(){var c="ABCDEFGHJKLMNPQRSTUVWXYZ";return Array.from({length:4},function(){return c.charAt(Math.floor(Math.random()*c.length));}).join("");}
+function shuffle(a){var r=a.slice();for(var i=r.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=r.at(i);r[i]=r.at(j);r[j]=t;}return r;}
+function hasPoker(cards){if(!cards||cards.length<4)return false;var cnt={};cards.forEach(function(c){cnt[c]=(cnt[c]||0)+1;});return Object.values(cnt).some(function(v){return v>=4;});}
+
+async function createRoom(){
+  var n=document.getElementById("pName").value.trim();
+  if(!n)return alert("Escribí tu nombre");
+  if(!db)return alert("Conectando... probá de nuevo en 2 segundos");
+  var c=genCode(),p="p_"+Date.now();
+  st.room=c;st.pid=p;st.name=n;st.adm=true;
+  var pls={};pls[p]={name:n,seat:1,vote:p};
+  await db.ref("chancho/"+c).set({status:"lobby",adminId:p,manoId:p,orderTxt:"",players:pls});
+  listenRoom(c);
+}
+
+async function joinRoom(){
+  var n=document.getElementById("pName").value.trim(),c=document.getElementById("jCode").value.trim().toUpperCase();
+  if(!n||c.length!==4)return alert("Completá tu nombre y el código de 4 letras");
+  if(!db)return alert("Conectando... probá de nuevo en 2 segundos");
+  var snap=await db.ref("chancho/"+c).get();
+  if(!snap.exists())return alert("Mesa no encontrada");
+  var d=snap.val(),cnt=Object.keys(d.players||{}).length;
+  if(cnt>=15)return alert("Mesa llena (15)");
+  var p="p_"+Date.now()+"_"+Math.floor(Math.random()*99);
+  st.room=c;st.pid=p;st.name=n;st.adm=false;
+  await db.ref("chancho/"+c+"/players/"+p).set({name:n,seat:cnt+1,vote:d.manoId||p});
+  listenRoom(c);
+}
+
+function listenRoom(c){
+  document.getElementById("sLogin").classList.add("hide");
+  db.ref("chancho/"+c).on("value",function(s){
+    if(s.exists()){st.data=s.val();render(st.data);}
+  });
+}
+
+async function moveSeat(pid,dir){
+  var arr=getSortedPlayers(st.data);
+  var idx=arr.findIndex(function(x){return x.id===pid;});
+  var swapIdx=idx+dir;
+  if(swapIdx<0||swapIdx>=arr.length)return;
+  var a=arr.at(idx),b=arr.at(swapIdx);
+  var up={};
+  up["players/"+a.id+"/seat"]=b.seat;
+  up["players/"+b.id+"/seat"]=a.seat;
+  await db.ref("chancho/"+st.room).update(up);
+}
+
+async function pointArrow(targetId){
+  if(!st.room||!st.pid)return;
+  var up={};
+  up["players/"+st.pid+"/vote"]=targetId;
+  up["manoId"]=targetId;
+  await db.ref("chancho/"+st.room).update(up);
+}
+
+function getSortedPlayers(d){
+  return Object.entries(d.players||{}).map(function(e){
+    var id=e.shift(),val=e.shift();
+    return Object.assign({id:id},val);
+  }).sort(function(a,b){return (a.seat||0)-(b.seat||0);});
+}
+
+async function startMatch(){
+  var arr=getSortedPlayers(st.data);
+  if(arr.length<3)return alert("Se necesitan al menos 3 jugadores");
+  var nums=[1,2,3,4,5,6,7,10,11,12,8,9,13,14,15].slice(0,arr.length);
+  var deck=[];
+  nums.forEach(function(num){for(var k=0;k<4;k++)deck.push(num);});
+  deck=shuffle(deck);
+  var up={status:"playing",finalists:[],orderTxt:"Esperando orden del Mano..."};
+  arr.forEach(function(p,i){
+    up["players/"+p.id+"/hand"]=deck.slice(i*4,(i+1)*4);
+    up["players/"+p.id+"/finPos"]=0;
+  });
+  await db.ref("chancho/"+st.room).update(up);
+}
+
+async function setOrder(txt){
+  await db.ref("chancho/"+st.room+"/orderTxt").set(txt);
+}
+
+function toggleSel(idx){
+  var pos=st.sel.indexOf(idx);
+  if(pos>-1)st.sel.splice(pos,1);
+  else st.sel.push(idx);
+  render(st.data);
+}
+
+async function passCards(dir){
+  var d=st.data,me=d.players[st.pid];
+  var myHand=(me.hand||[]).slice();
+  if(!st.sel.length)return alert("Tocá al menos 1 carta para pasar");
+  var active=getSortedPlayers(d).filter(function(p){return !p.finPos;});
+  var myIdx=active.findIndex(function(p){return p.id===st.pid;});
+  if(myIdx<0||active.length<2)return;
+  var targetIdx=(myIdx+dir+active.length)%active.length;
+  var target=active.at(targetIdx);
+
+  var toSend=[],keep=[];
+  myHand.forEach(function(card,i){
+    if(st.sel.indexOf(i)>-1)toSend.push(card);
+    else keep.push(card);
+  });
+  st.sel=[];
+
+  await db.ref("chancho/"+st.room+"/players/"+st.pid+"/hand").set(keep);
+  await db.ref("chancho/"+st.room+"/players/"+target.id+"/hand").transaction(function(curr){
+    return (curr||[]).concat(toSend);
+  });
+}
+
+async function claimChancho(){
+  var d=st.data;
+  var fins=(d.finalists||[]).slice();
+  if(fins.indexOf(st.pid)>-1)return;
+  fins.push(st.pid);
+  var allSorted=getSortedPlayers(d);
+  var meIdx=allSorted.findIndex(function(p){return p.id===st.pid;});
+  var nextMano=d.manoId;
+  for(var step=1;step<=allSorted.length;step++){
+    var cand=allSorted.at((meIdx+step)%allSorted.length);
+    if(!cand.finPos&&cand.id!==st.pid){nextMano=cand.id;break;}
+  }
+
+  var up={finalists:fins,manoId:nextMano,orderTxt:"¡Nuevo Mano! Cantá la orden"};
+  up["players/"+st.pid+"/finPos"]=fins.length;
+
+  if(fins.length>=2){
+    var fDeck=shuffle([1,1,1,1,2,2,2,2,3,3,3,3]);
+    var row=fDeck.map(function(v){return{v:v,takenBy:""};});
+    var f1=fins.at(0),f2=fins.at(1);
+    up.status="final";
+    up.finalState={phase:"draft",turn:f1,f1:f1,f2:f2,row:row,pool:[]};
+    up["players/"+f1+"/hand"]=[];
+    up["players/"+f2+"/hand"]=[];
+  }
+  await db.ref("chancho/"+st.room).update(up);
+}
+async function pickDraft(idx){
+  var d=st.data,fs=d.finalState;
+  if(!fs||fs.phase!=="draft"||fs.turn!==st.pid)return;
+  var row=fs.row.slice();
+  if(row.at(idx).takenBy)return;
+  row.at(idx).takenBy=st.pid;
+  var myH=(d.players[st.pid].hand||[]).concat([row.at(idx).v]);
+  var nextTurn=fs.turn===fs.f1?fs.f2:fs.f1;
+  var takenCnt=row.filter(function(x){return !!x.takenBy;}).length;
+
+  var up={};
+  up["players/"+st.pid+"/hand"]=myH;
+  up["finalState/row"]=row;
+  up["finalState/turn"]=nextTurn;
+  if(takenCnt>=8){
+    var remPool=row.filter(function(x){return !x.takenBy;}).map(function(x){return x.v;});
+    up["finalState/phase"]="pool";
+    up["finalState/pool"]=remPool;
+  }
+  await db.ref("chancho/"+st.room).update(up);
+}
+
+async function swapPool(handIdx){
+  var d=st.data,fs=d.finalState;
+  if(!fs||fs.phase!=="pool"||fs.turn!==st.pid)return;
+  var myH=(d.players[st.pid].hand||[]).slice();
+  var pool=(fs.pool||[]).slice();
+  var discarded=myH.splice(handIdx,1).shift();
+  var drawn=pool.shift();
+  pool.push(discarded);
+  myH.push(drawn);
+  var nextTurn=fs.turn===fs.f1?fs.f2:fs.f1;
+
+  var up={};
+  up["players/"+st.pid+"/hand"]=myH;
+  up["finalState/pool"]=pool;
+  up["finalState/turn"]=nextTurn;
+  await db.ref("chancho/"+st.room).update(up);
+}
+
+async function winFinal(){
+  await db.ref("chancho/"+st.room).update({status:"champion",winnerName:st.name});
+}
+
+async function resetLobby(){
+  var d=st.data,up={status:"lobby",finalists:[],finalState:null,winnerName:"",orderTxt:""};
+  Object.keys(d.players||{}).forEach(function(pid){
+    up["players/"+pid+"/hand"]=[];
+    up["players/"+pid+"/finPos"]=0;
+  });
+  await db.ref("chancho/"+st.room).update(up);
+}
+
+function mkBtn(txt,cls,fn,dis){
+  var b=document.createElement("button");
+  b.className=cls||"";
+  b.innerText=txt;
+  if(dis)b.disabled=true;
+  if(fn)b.onclick=fn;
+  return b;
+}
+
+function render(d){
+  ["sLobby","sMain","sFinal","sChamp"].forEach(function(id){document.getElementById(id).classList.add("hide");});
+  var arr=getSortedPlayers(d);
+
+  if(d.status==="lobby"){
+    document.getElementById("sLobby").classList.remove("hide");
+    document.getElementById("lCode").innerText=st.room;
+    var qr=document.getElementById("qrImg");
+    if(!qr.src)qr.src="https://api.qrserver"+".c"+"om/v1/create-qr-code/?size=150x150&data="+encodeURIComponent(location.origin+location.pathname);
+    var lp=document.getElementById("lPlayers");
+    lp.innerHTML="";
+    arr.forEach(function(p,i){
+      var row=document.createElement("div");row.className="row";
+      var info=document.createElement("div");info.style.flex="1";
+      var pointers=arr.filter(function(x){return x.vote===p.id;}).map(function(x){return x.name;}).join(", ");
+      info.innerHTML="<b>"+(i+1)+". "+p.name+"</b>"+(d.manoId===p.id?' <span class="badge" style="background:var(--gold);color:#0f172a">MANO</span>':"")+(pointers?'<div style="font-size:11px;color:#38bdf8">👈 '+pointers+"</div>":"");
+      row.appendChild(info);
+      var bPtr=mkBtn("👉","sec",function(){pointArrow(p.id);});
+      bPtr.style.cssText="width:44px;padding:6px;margin:0";
+      row.appendChild(bPtr);
+      if(st.adm){
+        var bUp=mkBtn("⬆️","sec",function(){moveSeat(p.id,-1);});
+        bUp.style.cssText="width:34px;padding:4px;margin:0";
+        var bDn=mkBtn("⬇️","sec",function(){moveSeat(p.id,1);});
+        bDn.style.cssText="width:34px;padding:4px;margin:0";
+        row.appendChild(bUp);row.appendChild(bDn);
+      }
+      lp.appendChild(row);
+    });
+    if(st.adm){document.getElementById("bStart").classList.remove("hide");document.getElementById("wHost").classList.add("hide");}
+  }
+
+  if(d.status==="playing"){
+    document.getElementById("sMain").classList.remove("hide");
+    var me=d.players[st.pid]||{};
+    var manoObj=d.players[d.manoId]||{name:"-"};
+    var finCnt=(d.finalists||[]).length;
+    document.getElementById("stageBadge").innerText=finCnt===0?"Buscando 1er Finalista":"Buscando 2do Finalista";
+    document.getElementById("manoBadge").innerText="Mano: "+manoObj.name;
+    document.getElementById("seatsBar").innerHTML=arr.map(function(p,i){
+      return "<span><b>"+(i+1)+".</b>"+p.name+(p.finPos?" ✅(F"+p.finPos+")":"")+"</span>";
+    }).join(" • ");
+
+    document.getElementById("manoCtrl").classList.toggle("hide",d.manoId!==st.pid);
+    document.getElementById("orderBanner").innerText=d.orderTxt||"";
+
+    if(me.finPos){
+      document.getElementById("playArea").classList.add("hide");
+      document.getElementById("chanchoBox").classList.add("hide");
+      document.getElementById("waitFinBox").classList.remove("hide");
+    }else{
+      document.getElementById("waitFinBox").classList.add("hide");
+      document.getElementById("playArea").classList.remove("hide");
+      var myH=me.hand||[];
+      document.getElementById("cardCnt").innerText=myH.length;
+      document.getElementById("chanchoBox").classList.toggle("hide",!hasPoker(myH));
+
+      var active=arr.filter(function(p){return !p.finPos;});
+      var myIdx=active.findIndex(function(p){return p.id===st.pid;});
+      var leftP=active.at((myIdx-1+active.length)%active.length);
+      var rightP=active.at((myIdx+1)%active.length);
+      document.getElementById("btnLeft").innerText="⬅️ "+(leftP?leftP.name:"Izq");
+      document.getElementById("btnRight").innerText=(rightP?rightP.name:"Der")+" ➡️";
+
+      var mhBox=document.getElementById("myHand");mhBox.innerHTML="";
+      myH.forEach(function(val,idx){
+        var cls=st.sel.indexOf(idx)>-1?"cbtn sel":"cbtn";
+        mhBox.appendChild(mkBtn(String(val),cls,function(){toggleSel(idx);}));
+      });
+    }
+
+    var lv=document.getElementById("liveVotes");lv.innerHTML="";
+    arr.forEach(function(p,i){
+      var b=mkBtn("👉 "+(i+1)+". "+p.name,"sec",function(){pointArrow(p.id);});
+      b.style.cssText="width:auto;padding:5px 10px;margin:2px;font-size:12px;"+(d.manoId===p.id?"border:2px solid var(--gold)":"");
+      lv.appendChild(b);
+    });
+  }
+
+  if(d.status==="final"){
+    document.getElementById("sFinal").classList.remove("hide");
+    var fs=d.finalState;
+    var isFinalist=(st.pid===fs.f1||st.pid===fs.f2);
+    var turnName=(d.players[fs.turn]||{}).name||"?";
+    document.getElementById("finTurnTxt").innerText=fs.turn===st.pid?"¡ES TU TURNO!":"Turno de: "+turnName;
+
+    var myH=(d.players[st.pid]||{}).hand||[];
+    document.getElementById("finChancho").classList.toggle("hide",!(isFinalist&&hasPoker(myH)));
+
+    if(fs.phase==="draft"){
+      document.getElementById("draftPhase").classList.remove("hide");
+      document.getElementById("poolPhase").classList.add("hide");
+      var r12=document.getElementById("row12");r12.innerHTML="";
+      (fs.row||[]).forEach(function(item,idx){
+        if(item.takenBy){
+          var b=mkBtn("✓","cbtn",null,true);b.style.opacity=".25";r12.appendChild(b);
+        }else{
+          r12.appendChild(mkBtn("❓","cbtn back",function(){pickDraft(idx);},fs.turn!==st.pid));
+        }
+      });
+    }else{
+      document.getElementById("draftPhase").classList.add("hide");
+      document.getElementById("poolPhase").classList.remove("hide");
+      var p4=document.getElementById("pool4");p4.innerHTML="";
+      (fs.pool||[]).forEach(function(_,idx){
+        p4.appendChild(mkBtn(idx===0?"1ª ❓":"❓","cbtn back",null,true));
+      });
+    }
+
+    var fh=document.getElementById("finHand");fh.innerHTML="";
+    if(isFinalist){
+      myH.forEach(function(val,idx){
+        var clickable=(fs.phase==="pool"&&fs.turn===st.pid);
+        fh.appendChild(mkBtn(String(val),"cbtn",function(){swapPool(idx);},!clickable));
+      });
+    }else{
+      fh.innerHTML='<p style="color:#94a3b8">Mirando la gran final en vivo...</p>';
+    }
+  }
+
+  if(d.status==="champion"){
+    document.getElementById("sChamp").classList.remove("hide");
+    document.getElementById("champName").innerText=d.winnerName||"";
+    document.getElementById("bNewMatch").classList.toggle("hide",!st.adm);
+  }
+}
+</script>
+</body>
+</html>
